@@ -90,3 +90,16 @@ model commitFile {
   @@unique([commitHash, filePath])
   @@index([projectName, filePath])
 }
+
+model plan {
+  id                Int      @id @default(autoincrement())
+  projectName       String
+  rawText           String
+  expectedFiles     Json
+  expectedFunctions Json
+  status            String   @default("approved")
+  createdAt         DateTime @default(now())
+
+  @@index([projectName])
+  @@index([projectName, createdAt])
+}

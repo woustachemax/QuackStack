@@ -22,7 +22,7 @@ function rangesOverlap(a: [number, number], b: [number, number]): boolean {
   return a[0] <= b[1] && b[0] <= a[1];
 }
 
-function resolveTouchedFunctions(
+export function resolveTouchedFunctions(
   hash: string,
   filePath: string,
   hunks: Array<[number, number]>
@@ -59,6 +59,16 @@ function resolveTouchedFunctions(
   }
 
   return touched;
+}
+
+export function getTouchedFiles(hash: string): Array<{ filePath: string; functions: string[] }> {
+  const hunksByFile = gitHistory.getCommitFileHunks(hash);
+  return Array.from(hunksByFile.entries()).map(([filePath, hunks]) => ({
+    filePath,
+    functions: resolveTouchedFunctions(hash, filePath, hunks)
+      .map((f) => f.name)
+      .filter((n): n is string => Boolean(n)),
+  }));
 }
 
 export async function ingestCommits(projectName: string, _repoRoot: string): Promise<void> {

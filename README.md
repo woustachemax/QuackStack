@@ -162,15 +162,15 @@ $ quack authors --agents
 
 🤖 Agent vs Human Ownership
 
-Claude Code  —  1 commit, 4 files touched
+Claude Code  1 commit, 4 files touched
    active 2026-07-11 → 2026-07-11
    confidence: high 1 / medium 0 / low 0
 
-Suspected (unattributed)  —  5 commits, 24 files touched
+Suspected (unattributed)  5 commits, 24 files touched
    active 2025-10-01 → 2026-01-11
    confidence: high 0 / medium 0 / low 5
 
-Humans  —  71 commits, 31 files touched
+Humans  71 commits, 31 files touched
    active 2025-10-02 → 2026-08-26
 
 6/77 commits (8%) attributed to agents
@@ -185,7 +185,7 @@ commit  b804f6f  new models, add Prime Intellect provider
 author  woustachemax <sid2011thakkar@gmail.com>
 date    2026-07-11
 agent   Claude Code   confidence: high
-session —
+session (none)
 ```
 
 `quack blame` works without indexing (it classifies the commit message on the fly);

@@ -172,6 +172,37 @@ export async function clearProject(projectName: string) {
   });
 }
 
+interface PlanData {
+  projectName: string;
+  rawText: string;
+  expectedFiles: string[];
+  expectedFunctions: string[];
+}
+
+export async function createPlan(data: PlanData) {
+  return await client.plan.create({
+    data: {
+      projectName: data.projectName,
+      rawText: data.rawText,
+      expectedFiles: data.expectedFiles,
+      expectedFunctions: data.expectedFunctions,
+    },
+  });
+}
+
+export async function getPlanById(id: number, projectName: string) {
+  return await client.plan.findFirst({
+    where: { id, projectName },
+  });
+}
+
+export async function getLatestPlan(projectName: string) {
+  return await client.plan.findFirst({
+    where: { projectName },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
 export async function getProjectAuthors(projectName: string) {
   return await client.gitAuthor.findMany({
     where: { projectName },

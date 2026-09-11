@@ -3,14 +3,26 @@
 import { Command } from "commander";
 import ChalkAnimation from "chalk-animation";
 import chalk from "chalk";
+import fs from "fs";
 import { startREPL } from "./repl.js";
 import { generateContextFiles, updateGlobalContext, watchAndUpdateContext } from "./lib/context-generator.js";
 import { generateReadme } from "./commands/readme.js";
 import { generateAgentMd } from "./commands/agents.js";
 import { getAIClient } from "./lib/ai-provider.js";
-import { getProjectAuthors, getRecentlyModifiedFiles, getProjectCommits, getCommitByHash, getFunctionAtLine } from "./lib/database.js";
+import {
+  getProjectAuthors,
+  getRecentlyModifiedFiles,
+  getProjectCommits,
+  getCommitByHash,
+  getFunctionAtLine,
+  createPlan,
+  getPlanById,
+  getLatestPlan,
+} from "./lib/database.js";
 import { gitHistory } from "./lib/git-history.js";
 import { classifyCommit, AgentConfidence } from "./lib/agent-attribution.js";
+import { extractPlanStructure } from "./lib/plan-extraction.js";
+import { checkPlan } from "./lib/plan-check.js";
 import path from "path";
 
 const program = new Command();
@@ -258,7 +270,7 @@ program
       agentName = attr.agentName;
       confidence = attr.confidence;
       sessionId = attr.sessionId;
-      console.log(chalk.gray("(commit not indexed — run 'quack --reindex' for cadence-based signals)"));
+      console.log(chalk.gray("(commit not indexed, run 'quack --reindex' for cadence-based signals)"));
     }
 
     const fn = await getFunctionAtLine(PROJECT_NAME, absPath, line).catch(() => null);
@@ -276,7 +288,7 @@ program
     console.log(chalk.white("author  ") + `${blame.author} <${blame.email}>`);
     console.log(chalk.white("date    ") + chalk.gray(blame.authoredAt.toISOString().split("T")[0]));
     console.log(chalk.white("agent   ") + agentLine + chalk.gray(`   confidence: ${confidence}`));
-    console.log(chalk.white("session ") + (sessionId ? chalk.cyan(sessionId) : chalk.gray("—")));
+    console.log(chalk.white("session ") + (sessionId ? chalk.cyan(sessionId) : chalk.gray("(none)")));
     console.log();
   });
 
@@ -330,7 +342,7 @@ async function showAgentAuthors() {
   for (const b of ordered) {
     const isAgent = b.label !== "Humans";
     const header = isAgent ? chalk.green(b.label) : chalk.white(b.label);
-    console.log(header + chalk.gray(`  —  ${b.commits} commit${b.commits === 1 ? "" : "s"}, ${b.files.size} file${b.files.size === 1 ? "" : "s"} touched`));
+    console.log(header + chalk.gray(`  ${b.commits} commit${b.commits === 1 ? "" : "s"}, ${b.files.size} file${b.files.size === 1 ? "" : "s"} touched`));
     const span = `${b.first.toISOString().split("T")[0]} → ${b.last.toISOString().split("T")[0]}`;
     console.log(chalk.gray(`   active ${span}`));
     if (isAgent) {
@@ -343,6 +355,153 @@ async function showAgentAuthors() {
   const agentCommits = commits.filter((c) => c.agentConfidence !== "human").length;
   const pct = total > 0 ? Math.round((agentCommits / total) * 100) : 0;
   console.log(chalk.cyan(`${agentCommits}/${total} commits (${pct}%) attributed to agents\n`));
+}
+
+const planCommand = program
+  .command("plan")
+  .description("Create and check implementation plans against what was actually touched");
+
+planCommand
+  .command("create <path>")
+  .description("Extract files/functions from a plan doc and store it as approved (use the root -p/-m flags to pick a provider)")
+  .action(async (planPath: string) => {
+    if (!fs.existsSync(planPath)) {
+      console.log(chalk.red(`Plan file not found: ${planPath}`));
+      process.exit(1);
+    }
+
+    const rawText = fs.readFileSync(planPath, "utf-8");
+    if (!rawText.trim()) {
+      console.log(chalk.red("Plan file is empty"));
+      process.exit(1);
+    }
+
+    console.log(chalk.gray("Extracting plan structure..."));
+
+    const rootOptions = program.opts();
+    let structure;
+    try {
+      structure = await extractPlanStructure(rawText, getAIClient(rootOptions.provider, rootOptions.model));
+    } catch (error: any) {
+      console.log(chalk.red(`Failed to extract plan structure: ${error.message}`));
+      process.exit(1);
+    }
+
+    const plan = await createPlan({
+      projectName: PROJECT_NAME,
+      rawText,
+      expectedFiles: structure.files,
+      expectedFunctions: structure.functions,
+    });
+
+    console.log(chalk.cyan(`\nPlan #${plan.id} approved\n`));
+
+    console.log(chalk.white(`Expected files (${structure.files.length}):`));
+    structure.files.forEach((f) => console.log(chalk.gray(`  - ${f}`)));
+
+    console.log(chalk.white(`\nExpected functions (${structure.functions.length}):`));
+    structure.functions.forEach((f) => console.log(chalk.gray(`  - ${f}`)));
+
+    if (structure.files.length === 0 && structure.functions.length === 0) {
+      console.log(chalk.yellow("\nNothing extracted from this plan, there is nothing to check it against."));
+    }
+
+    console.log(chalk.gray(`\nRun 'quack plan check ${plan.id}' after the agent commits.\n`));
+  });
+
+planCommand
+  .command("check [planId]")
+  .description("Diff git history since the plan was created against what it expected to touch")
+  .option("--strict", "Exit non-zero if anything unplanned was touched")
+  .action(async (planIdArg: string | undefined, options) => {
+    if (!gitHistory.isRepository()) {
+      console.log(chalk.red("❌ Not a git repository"));
+      process.exit(1);
+    }
+
+    const plan = planIdArg
+      ? await getPlanById(parseInt(planIdArg), PROJECT_NAME)
+      : await getLatestPlan(PROJECT_NAME);
+
+    if (!plan) {
+      console.log(chalk.red(planIdArg ? `No plan #${planIdArg} found` : "No plans found. Run 'quack plan create <path>' first."));
+      process.exit(1);
+    }
+
+    console.log(chalk.cyan(`\n📋 Checking plan #${plan.id}`) + chalk.gray(` (created ${plan.createdAt.toISOString().split("T")[0]})\n`));
+
+    const result = await checkPlan(
+      {
+        createdAt: plan.createdAt,
+        expectedFiles: plan.expectedFiles as string[],
+        expectedFunctions: plan.expectedFunctions as string[],
+      },
+      PROJECT_NAME
+    );
+
+    if (result.commitsChecked === 0) {
+      console.log(chalk.yellow("No commits since this plan was created.\n"));
+      process.exit(0);
+    }
+
+    console.log(chalk.gray(`${result.commitsChecked} commit${result.commitsChecked === 1 ? "" : "s"} since plan creation\n`));
+
+    console.log(chalk.white("Files"));
+    printBucket("  Matched", result.matchedFiles, chalk.green);
+    printBucket("  Missed (planned, not touched)", result.missedFiles, chalk.yellow);
+    printBucket("  Unplanned (touched, not in plan)", result.unplannedFiles, chalk.red);
+
+    console.log(chalk.white("Functions"));
+    printBucket("  Matched", result.matchedFunctions, chalk.green);
+    printBucket("  Missed (planned, not touched)", result.missedFunctions, chalk.yellow);
+    printBucket("  Unplanned (touched, not in plan)", result.unplannedFunctions, chalk.red);
+
+    const clean = result.unplannedFiles.length === 0 && result.unplannedFunctions.length === 0;
+    console.log(clean ? chalk.green("✅ Nothing outside the plan\n") : chalk.red(`⚠️  ${result.unplannedFiles.length} unplanned file(s), ${result.unplannedFunctions.length} unplanned function(s)\n`));
+
+    if (options.strict && !clean) process.exit(1);
+    process.exit(0);
+  });
+
+planCommand
+  .command("install-hook")
+  .description("Install a pre-push hook that runs 'quack plan check' automatically")
+  .option("--strict", "Block the push when something unplanned was touched")
+  .option("--force", "Overwrite an existing pre-push hook")
+  .action((options) => {
+    if (!gitHistory.isRepository()) {
+      console.log(chalk.red("❌ Not a git repository"));
+      process.exit(1);
+    }
+
+    const hooksDir = path.join(gitHistory.getRepositoryRoot(), ".git", "hooks");
+    if (!fs.existsSync(hooksDir)) {
+      console.log(chalk.red("No .git/hooks directory found"));
+      process.exit(1);
+    }
+
+    const hookPath = path.join(hooksDir, "pre-push");
+    const script = `#!/bin/sh\nquack plan check${options.strict ? " --strict" : ""}\n`;
+
+    if (fs.existsSync(hookPath)) {
+      const existing = fs.readFileSync(hookPath, "utf-8");
+      if (!existing.includes("quack plan check") && !options.force) {
+        console.log(chalk.yellow(`A pre-push hook already exists at ${hookPath}`));
+        console.log(chalk.yellow("Re-run with --force to overwrite it, or add this line to it manually:"));
+        console.log(chalk.white(`  quack plan check${options.strict ? " --strict" : ""}`));
+        process.exit(1);
+      }
+    }
+
+    fs.writeFileSync(hookPath, script, { mode: 0o755 });
+    console.log(chalk.green(`✅ Installed pre-push hook at ${hookPath}`));
+    console.log(chalk.gray(options.strict ? "Push will be blocked when something unplanned was touched." : "Push will warn, not block, when something unplanned was touched."));
+  });
+
+function printBucket(label: string, items: string[], color: (s: string) => string) {
+  console.log(color(`${label} (${items.length})`));
+  items.forEach((f) => console.log(color(`    - ${f}`)));
+  console.log();
 }
 
 program.parse();

@@ -296,6 +296,14 @@ export class AIClient {
 
     const userPrompt = `Code context:\n\n${context}\n\nQuestion: ${query}`;
 
+    return this.dispatch(systemPrompt, userPrompt);
+  }
+
+  async generateStructured(systemPrompt: string, userPrompt: string): Promise<string> {
+    return this.dispatch(systemPrompt, userPrompt);
+  }
+
+  private async dispatch(systemPrompt: string, userPrompt: string): Promise<string> {
     try {
       switch (this.provider) {
         case "openai":
