@@ -109,6 +109,10 @@ export class AIClient {
         provider: "openai",
         name: "OpenAI",
         models: [
+          "gpt-6.2-astra",
+          "gpt-6.2-sol",
+          "gpt-6.1-terra",
+          "gpt-6-luna",
           "gpt-5.6-terra",
           "gpt-5.6-sol",
           "gpt-5.6-luna",
@@ -118,7 +122,7 @@ export class AIClient {
           "gpt-4o",
           "gpt-4o-mini",
         ],
-        defaultModel: "gpt-5.6-terra"
+        defaultModel: "gpt-6.2-sol"
       });
     }
 
@@ -127,6 +131,10 @@ export class AIClient {
         provider: "anthropic",
         name: "Anthropic",
         models: [
+          "claude-sonnet-5-5",
+          "claude-opus-5-5",
+          "claude-fable-5-2",
+          "claude-haiku-5-5",
           "claude-sonnet-5",
           "claude-opus-5",
           "claude-fable-5",
@@ -136,7 +144,7 @@ export class AIClient {
           "claude-sonnet-4-6",
           "claude-opus-4-6",
         ],
-        defaultModel: "claude-sonnet-5"
+        defaultModel: "claude-sonnet-5-5"
       });
     }
 
@@ -145,15 +153,17 @@ export class AIClient {
         provider: "gemini",
         name: "Gemini",
         models: [
+          "gemini-4-neon",
+          "gemini-4-carbon",
+          "gemini-4-hydrogen",
+          "gemini-3.8-flash",
           "gemini-3.1-pro-preview",
           "gemini-3.7-flash",
           "gemini-3.6-flash",
           "gemini-3.5-flash-lite",
-          "gemini-2.5-pro",
-          "gemini-2.5-flash",
           "gemini-2.5-flash-lite",
         ],
-        defaultModel: "gemini-3.1-pro-preview"
+        defaultModel: "gemini-4-neon"
       });
     }
 
@@ -163,6 +173,7 @@ export class AIClient {
         name: "DeepSeek",
         models: [
           "deepseek-v4-pro",
+          "deepseek-flash",
           "deepseek-v4-flash",
         ],
         defaultModel: "deepseek-v4-pro"
@@ -174,15 +185,13 @@ export class AIClient {
         provider: "mistral",
         name: "Mistral",
         models: [
+          "mistral-large-4-0",
           "mistral-large-3-25-12",
           "mistral-medium-3-5-26-04",
           "mistral-small-4-0-26-03",
-          "devstral-2-25-12",
           "codestral-25-08",
-          "magistral-medium-1-2-25-09",
-          "magistral-small-1-2-25-09",
         ],
-        defaultModel: "mistral-large-3-25-12"
+        defaultModel: "mistral-large-4-0"
       });
     }
 
@@ -191,6 +200,7 @@ export class AIClient {
         provider: "grok",
         name: "xAI Grok",
         models: [
+          "grok-4.7",
           "grok-4.6",
           "grok-4.5",
           "grok-4.20-reasoning",
@@ -199,7 +209,7 @@ export class AIClient {
           "grok-4-1-fast-non-reasoning",
           "grok-code-fast-1",
         ],
-        defaultModel: "grok-4.6"
+        defaultModel: "grok-4.7"
       });
     }
 
@@ -208,9 +218,10 @@ export class AIClient {
         provider: "primeintellect",
         name: "Prime Intellect",
         models: [
+          "prime-intellect/intellect-4",
           "prime-intellect/intellect-3",
         ],
-        defaultModel: "prime-intellect/intellect-3"
+        defaultModel: "prime-intellect/intellect-4"
       });
     }
 
@@ -219,12 +230,14 @@ export class AIClient {
         provider: "moonshot",
         name: "Moonshot AI",
         models: [
+          "kimi-k3.1-pro",
+          "kimi-k3.1-pro-highspeed",
           "kimi-k3",
           "kimi-k2.7-code",
           "kimi-k2.7-code-highspeed",
           "kimi-k2.6",
         ],
-        defaultModel: "kimi-k3"
+        defaultModel: "kimi-k3.1-pro"
       });
     }
 
@@ -233,14 +246,14 @@ export class AIClient {
 
   private getDefaultModel(provider: AIProvider): string {
     const defaults: Record<AIProvider, string> = {
-      openai: "gpt-5.6-terra",
-      anthropic: "claude-sonnet-5",
-      gemini: "gemini-3.1-pro-preview",
+      openai: "gpt-6.2-sol",
+      anthropic: "claude-sonnet-5-5",
+      gemini: "gemini-4-neon",
       deepseek: "deepseek-v4-pro",
-      mistral: "mistral-large-3-25-12",
-      grok: "grok-4.6",
-      primeintellect: "prime-intellect/intellect-3",
-      moonshot: "kimi-k3",
+      mistral: "mistral-large-4-0",
+      grok: "grok-4.7",
+      primeintellect: "prime-intellect/intellect-4",
+      moonshot: "kimi-k3.1-pro",
     };
     return defaults[provider];
   }

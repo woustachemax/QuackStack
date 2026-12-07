@@ -225,7 +225,7 @@ $ quack
 …………………………………………………………………………………………………………………………………………………………………………
  ✨ Let's get started.
 
-Using: OpenAI - gpt-5.3-codex
+Using: OpenAI - gpt-6.2-sol
 💡 Tip: Type '/help' for commands or 'quack --list-models' to see all options
 Press Ctrl+C to exit
 

@@ -222,7 +222,7 @@ Important excerpt (how providers are discovered):
 
 ```ts
 if (process.env.QUACKSTACK_OPENAI_KEY) {
-  providers.push({ provider: 'openai', name: 'OpenAI', models: [...], defaultModel: 'gpt-5.6-terra' });
+  providers.push({ provider: 'openai', name: 'OpenAI', models: [...], defaultModel: 'gpt-6.2-sol' });
 }
 ```
 
@@ -361,7 +361,7 @@ Common tasks (indexing, reindexing, switching models)
 - Reindex: `node dist/cli.cjs --reindex` or `quack --reindex`
 - Generate context files for tools: `node dist/cli.cjs --context`
 - List providers/models: `node dist/cli.cjs --list-models`
-- Switch model at runtime in REPL: `/model gpt-5.6-terra`
+- Switch model at runtime in REPL: `/model gpt-6.2-sol`
 - Switch provider at runtime in REPL: `/provider anthropic`
 
 Debugging & troubleshooting tips

@@ -65,9 +65,9 @@ program
       });
       
       console.log(chalk.cyan("\nUsage:"));
-      console.log(chalk.white("  quack --provider anthropic --model claude-sonnet-4-5-20250929"));
-      console.log(chalk.white("  quack -p openai -m gpt-5.2"));
-      console.log(chalk.white("  quack -p grok -m grok-4\n"));
+      console.log(chalk.white("  quack --provider anthropic --model claude-sonnet-5-5"));
+      console.log(chalk.white("  quack -p openai -m gpt-6.2-sol"));
+      console.log(chalk.white("  quack -p grok -m grok-4.7\n"));
       process.exit(0);
     }
 
